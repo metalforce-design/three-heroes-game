@@ -10,13 +10,335 @@
 <section id="game" class="screen"><div class="gamewrap"><div class="hud"><span id="heroName">🧝‍♀️ Оля</span><span>⭐ <span id="score">0</span></span><span id="lives">❤️❤️❤️</span></div><canvas id="field" width="480" height="640" aria-label="Игровое поле"></canvas><div class="controls"><button class="ctrl" id="left" aria-label="Влево">⬅️</button><button class="ctrl" id="jump" aria-label="Прыжок">⬆️</button><button class="ctrl" id="right" aria-label="Вправо">➡️</button></div><p class="gamehint">На телефоне нажимай стрелки. Можно также вести героя пальцем по полю.</p></div></section>
 <section id="finish" class="screen"><div class="panel"><div style="font-size:60px" id="finishIcon">🏆</div><h1 class="title" id="finishTitle">Приключение завершено!</h1><p class="result" id="finishText"></p><button class="mainbtn" id="again">Играть ещё раз</button></div></section>
 <script>
-(()=>{'use strict';const $=s=>document.querySelector(s);let chosen='Оля',score=0,lives=3,playing=false,heroX=240,heroY=550,vy=0,objects=[],last=0,spawn=0,keys={left:false,right:false};const canvas=$('#field'),ctx=canvas.getContext('2d');const faces={Оля:'🧝‍♀️',Настя:'🧚‍♀️',Илюша:'🧒'};function show(id){document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));$('#'+id).classList.add('active')}
-$('.heroes').addEventListener('click',e=>{const b=e.target.closest('.hero');if(!b)return;chosen=b.dataset.hero;document.querySelectorAll('.hero').forEach(x=>x.classList.toggle('selected',x===b))});
-function start(){score=0;lives=3;heroX=240;heroY=550;vy=0;objects=[];spawn=0;playing=true;$('#score').textContent=score;updateLives();$('#heroName').textContent=faces[chosen]+' '+chosen;show('game');last=0;requestAnimationFrame(loop)}$('#start').addEventListener('click',start);$('#again').addEventListener('click',()=>show('intro'));
-function updateLives(){$('#lives').textContent='❤️'.repeat(lives)+'🤍'.repeat(3-lives)}function move(dir){heroX=Math.max(38,Math.min(442,heroX+dir*28))}function jump(){if(heroY>=548)vy=-13}
-[['left',-1],['right',1]].forEach(([id,d])=>{const b=$('#'+id);b.addEventListener('pointerdown',e=>{e.preventDefault();keys[id==='left'?'left':'right']=true;move(d)});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[id==='left'?'left':'right']=false))});$('#jump').addEventListener('pointerdown',e=>{e.preventDefault();jump()});canvas.addEventListener('pointerdown',e=>{const r=canvas.getBoundingClientRect();heroX=Math.max(38,Math.min(442,(e.clientX-r.left)/r.width*480))});window.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){keys.left=true;move(-1)}if(e.key==='ArrowRight'){keys.right=true;move(1)}if(e.key===' '||e.key==='ArrowUp')jump()});window.addEventListener('keyup',e=>{if(e.key==='ArrowLeft')keys.left=false;if(e.key==='ArrowRight')keys.right=false});
-function drawBg(){ctx.fillStyle='#b9e8a4';ctx.fillRect(0,0,480,640);ctx.fillStyle='#86c77d';for(let i=0;i<7;i++){let x=i*82-15;ctx.beginPath();ctx.arc(x,70,65,0,Math.PI*2);ctx.fill();ctx.fillRect(x-8,70,16,130)}ctx.fillStyle='#6eb86d';ctx.fillRect(0,585,480,55);ctx.fillStyle='#d5efad';for(let i=0;i<12;i++){ctx.beginPath();ctx.ellipse((i*53+20)%480,610,18,5,0,0,Math.PI*2);ctx.fill()}}
-function loop(t){if(!playing)return;let dt=Math.min((t-last)/16||1,2);last=t;drawBg();if(keys.left)heroX-=3*dt;if(keys.right)heroX+=3*dt;heroX=Math.max(30,Math.min(450,heroX));heroY+=vy*dt;vy+=.65*dt;if(heroY>550){heroY=550;vy=0}spawn+=dt;if(spawn>38){spawn=0;let good=Math.random()>.32;objects.push({x:35+Math.random()*410,y:-25,good,kind:good?(Math.random()>.5?'🍓':'🍄'):'🌵',speed:2+Math.random()*1.7})}objects.forEach(o=>{o.y+=o.speed*dt;ctx.font='34px system-ui';ctx.textAlign='center';ctx.fillText(o.kind,o.x,o.y);if(!o.hit&&Math.abs(o.x-heroX)<32&&Math.abs(o.y-heroY)<34){o.hit=true;if(o.good){score+=10;$('#score').textContent=score}else{lives--;updateLives();if(lives<=0)end(false)}}});objects=objects.filter(o=>o.y<680&&!o.hit);ctx.font='48px system-ui';ctx.textAlign='center';ctx.fillText(faces[chosen],heroX,heroY);if(playing)requestAnimationFrame(loop)}
-function end(win){playing=false;$('#finishIcon').textContent=win?'🏆':'🌟';$('#finishTitle').textContent=win?'Победа!':'Не сдавайся!';$('#finishText').textContent=`${chosen}, ты собрал(а) ${score} очков!`;show('finish')}
+
+(()=>{
+
+'use strict';
+
+const $=s=>document.querySelector(s);
+
+let chosen='Оля',score=0,lives=3,playing=false;
+
+let heroX=240,heroY=550,vy=0,objects=[],last=0,spawn=0;
+
+const canvas=$('#field');
+
+const ctx=canvas.getContext('2d');
+
+const faces={
+
+Оля:'🧝‍♀️',
+
+Настя:'🧚‍♀️',
+
+Илюша:'🧒'
+
+};
+
+function show(id){
+
+document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));
+
+$('#'+id).classList.add('active');
+
+}
+
+$('.heroes').addEventListener('click',e=>{
+
+const b=e.target.closest('.hero');
+
+if(!b)return;
+
+chosen=b.dataset.hero;
+
+document.querySelectorAll('.hero').forEach(x=>x.classList.toggle('selected',x===b));
+
+});
+
+function start(){
+
+score=0;
+
+lives=3;
+
+heroX=240;
+
+heroY=550;
+
+vy=0;
+
+objects=[];
+
+spawn=0;
+
+playing=true;
+
+$('#score').textContent=score;
+
+updateLives();
+
+$('#heroName').textContent=faces[chosen]+' '+chosen;
+
+show('game');
+
+last=0;
+
+requestAnimationFrame(loop);
+
+}
+
+$('#start').addEventListener('click',start);
+
+$('#again').addEventListener('click',()=>{
+
+playing=false;
+
+show('intro');
+
+});
+
+function updateLives(){
+
+$('#lives').textContent='❤️'.repeat(lives)+'🤍'.repeat(3-lives);
+
+}
+
+function move(dir){
+
+heroX=Math.max(38,Math.min(442,heroX+dir*28));
+
+}
+
+function jump(){
+
+if(heroY>=548)vy=-13;
+
+}
+
+// Управление кнопками
+
+[['left',-1],['right',1]].forEach(([id,d])=>{
+
+const b=$('#'+id);
+
+b.addEventListener('pointerdown',e=>{
+
+e.preventDefault();
+
+move(d);
+
+});
+
+});
+
+// Прыжок
+
+$('#jump').addEventListener('pointerdown',e=>{
+
+e.preventDefault();
+
+jump();
+
+});
+
+// Управление касанием игрового поля
+
+canvas.addEventListener('pointerdown',e=>{
+
+const r=canvas.getBoundingClientRect();
+
+heroX=Math.max(38,Math.min(442,(e.clientX-r.left)/r.width*480));
+
+});
+
+// Управление клавиатурой без повторного движения
+
+window.addEventListener('keydown',e=>{
+
+if(!playing)return;
+
+if(e.key==='ArrowLeft'){
+
+e.preventDefault();
+
+if(!e.repeat)move(-1);
+
+}
+
+if(e.key==='ArrowRight'){
+
+e.preventDefault();
+
+if(!e.repeat)move(1);
+
+}
+
+if(e.key===' '||e.key==='ArrowUp'){
+
+e.preventDefault();
+
+if(!e.repeat)jump();
+
+}
+
+});
+
+function drawBg(){
+
+ctx.fillStyle='#b9e8a4';
+
+ctx.fillRect(0,0,480,640);
+
+ctx.fillStyle='#86c77d';
+
+for(let i=0;i<7;i++){
+
+let x=i*82-15;
+
+ctx.beginPath();
+
+ctx.arc(x,70,65,0,Math.PI*2);
+
+ctx.fill();
+
+ctx.fillRect(x-8,70,16,130);
+
+}
+
+ctx.fillStyle='#6eb86d';
+
+ctx.fillRect(0,585,480,55);
+
+ctx.fillStyle='#d5efad';
+
+for(let i=0;i<12;i++){
+
+ctx.beginPath();
+
+ctx.ellipse((i*53+20)%480,610,18,5,0,0,Math.PI*2);
+
+ctx.fill();
+
+}
+
+}
+
+function loop(t){
+
+if(!playing)return;
+
+let dt=Math.min((t-last)/16||1,2);
+
+last=t;
+
+drawBg();
+
+// Движение и прыжок
+
+heroX=Math.max(30,Math.min(450,heroX));
+
+heroY+=vy*dt;
+
+vy+=.65*dt;
+
+if(heroY>550){
+
+heroY=550;
+
+vy=0;
+
+}
+
+// Создание предметов
+
+spawn+=dt;
+
+if(spawn>38){
+
+spawn=0;
+
+let good=Math.random()>.32;
+
+objects.push({
+
+x:35+Math.random()*410,
+
+y:-25,
+
+good,
+
+kind:good?(Math.random()>.5?'🍓':'🍄'):'🌵',
+
+speed:2+Math.random()*1.7
+
+});
+
+}
+
+// Обработка предметов
+
+objects.forEach(o=>{
+
+o.y+=o.speed*dt;
+
+ctx.font='34px system-ui';
+
+ctx.textAlign='center';
+
+ctx.fillText(o.kind,o.x,o.y);
+
+if(!o.hit&&Math.abs(o.x-heroX)<32&&Math.abs(o.y-heroY)<34){
+
+o.hit=true;
+
+if(o.good){
+
+score+=10;
+
+$('#score').textContent=score;
+
+}else{
+
+lives--;
+
+updateLives();
+
+if(lives<=0)end(false);
+
+}
+
+}
+
+});
+
+objects=objects.filter(o=>o.y<680&&!o.hit);
+
+// Отрисовка героя
+
+ctx.font='48px system-ui';
+
+ctx.textAlign='center';
+
+ctx.fillText(faces[chosen],heroX,heroY);
+
+if(playing)requestAnimationFrame(loop);
+
+}
+
+function end(win){
+
+playing=false;
+
+$('#finishIcon').textContent=win?'🏆':'🌟';
+
+$('#finishTitle').textContent=win?'Победа!':'Не сдавайся!';
+
+$('#finishText').textContent=`${chosen}, ты собрал(а) ${score} очков!`;
+
+show('finish');
+
+}
+
 })();
-</script></body></html>
+
+</script>
